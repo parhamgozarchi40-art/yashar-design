@@ -1,486 +1,470 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl" class="scroll-smooth">
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>یاشار دیزاین | مرجع خدمات دیجیتال، طراحی و هوش مصنوعی</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome for Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Font Vazirmatn -->
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Vazirmatn', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#eef2ff',
-                            100: '#e0e7ff',
-                            500: '#6366f1',
-                            600: '#4f46e5',
-                            700: '#4338ca',
-                            900: '#312e81',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>⚠️ YASHAR DESIGN HACKED ⚠️</title>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <style>
+        /* Reset & Base */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: 'Vazirmatn', sans-serif;
-            user-select: none; /* جلوگیری از انتخاب و کپی متن */
-            -webkit-user-select: none;
-            -moz-user-select: none;
-            -ms-user-select: none;
+            background: #0b0b0b;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', monospace;
+            padding: 1rem;
+            position: relative;
+            overflow-x: hidden;
         }
-        .glass-effect {
-            background: rgba(255, 255, 255, 0.85);
+
+        /* Animated matrix background (red tones) */
+        .matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.12;
+            overflow: hidden;
+        }
+
+        .matrix-bg span {
+            position: absolute;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #ff1a1a;
+            animation: fall linear infinite;
+            white-space: nowrap;
+            text-shadow: 0 0 8px rgba(255, 0, 0, 0.5);
+            user-select: none;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-120vh) rotate(0deg); opacity: 0.2; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(120vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Main card – glassmorphism dark */
+        .hack-card {
+            position: relative;
+            z-index: 10;
+            background: rgba(10, 10, 10, 0.85);
             backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 2px solid #cc0000;
+            box-shadow: 0 0 60px rgba(255, 0, 0, 0.25), inset 0 0 30px rgba(255, 0, 0, 0.1);
+            border-radius: 3.5rem 3.5rem 2rem 2rem;
+            max-width: 780px;
+            width: 100%;
+            padding: 2.5rem 2rem 3rem;
+            text-align: center;
+            transition: box-shadow 0.3s;
         }
-        .dark .glass-effect {
-            background: rgba(15, 23, 42, 0.85);
+
+        .hack-card:hover {
+            box-shadow: 0 0 100px rgba(255, 0, 0, 0.4), inset 0 0 40px rgba(255, 0, 0, 0.2);
+        }
+
+        /* EXCLAMATION mark */
+        .exclamation {
+            font-size: 5.5rem;
+            font-weight: 900;
+            color: #ff1a1a;
+            text-shadow: 0 0 30px #ff0000, 0 0 80px #aa0000;
+            display: inline-block;
+            margin-bottom: 0.25rem;
+            letter-spacing: 0.1em;
+            animation: pulseEx 1.8s infinite alternate ease-in-out;
+        }
+
+        @keyframes pulseEx {
+            0% { transform: scale(1); text-shadow: 0 0 20px #ff0000, 0 0 60px #aa0000; }
+            100% { transform: scale(1.08); text-shadow: 0 0 50px #ff4d4d, 0 0 120px #cc0000; }
+        }
+
+        /* =====================================================
+           HACKER AVATAR – Image + binary overlay
+           ===================================================== */
+        .hacker-avatar {
+            width: 100%;
+            max-width: 380px;
+            margin: 1.2rem auto 1.8rem;
+            background: #0a0a0a;
+            border-radius: 2.5rem;
+            border: 2px solid #b30000;
+            box-shadow: 0 0 50px rgba(200, 0, 0, 0.25);
+            padding: 0;
+            position: relative;
+            overflow: hidden;
+            aspect-ratio: 1/1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* The actual image (hacker with hidden face) */
+        .hacker-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            filter: grayscale(30%) contrast(1.1) brightness(0.8);
+        }
+
+        /* Red binary overlay on top of the image */
+        .binary-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 2;
+            background: rgba(0, 0, 0, 0.15);
+        }
+
+        .binary-overlay .binary-art {
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            color: #ff1a1a;
+            text-shadow: 0 0 15px #ff0000, 0 0 40px #cc0000, 0 0 80px #880000;
+            line-height: 1.7;
+            text-align: center;
+            padding: 0.5rem;
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 1.2rem;
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            border: 1px solid rgba(200, 0, 0, 0.2);
+            width: 90%;
+        }
+
+        .binary-overlay .binary-art .line {
+            display: block;
+            margin: 0.05rem 0;
+            animation: glitchLine 3.5s infinite alternate;
+            word-break: break-all;
+        }
+
+        .binary-overlay .binary-art .line:nth-child(2) { animation-delay: 0.2s; }
+        .binary-overlay .binary-art .line:nth-child(3) { animation-delay: 0.5s; }
+        .binary-overlay .binary-art .line:nth-child(4) { animation-delay: 0.9s; }
+        .binary-overlay .binary-art .line:nth-child(5) { animation-delay: 1.3s; }
+
+        @keyframes glitchLine {
+            0% { opacity: 0.7; transform: translateX(0); }
+            10% { opacity: 1; transform: translateX(-2px); }
+            20% { opacity: 0.8; transform: translateX(3px); }
+            30% { opacity: 1; transform: translateX(-1px); }
+            40% { opacity: 0.9; transform: translateX(2px); }
+            50% { opacity: 1; transform: translateX(0); }
+            80% { opacity: 1; transform: translateX(0); }
+            100% { opacity: 0.8; transform: translateX(0); }
+        }
+
+        /* Glitch overlay on avatar (face hidden effect) */
+        .hacker-avatar::after {
+            content: "/// ACCESS DENIED ///";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                45deg,
+                rgba(180, 0, 0, 0.06) 0px,
+                rgba(180, 0, 0, 0.06) 4px,
+                rgba(0, 0, 0, 0.3) 4px,
+                rgba(0, 0, 0, 0.3) 8px
+            );
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            font-weight: 900;
+            color: #660000;
+            letter-spacing: 4px;
+            opacity: 0.3;
+            pointer-events: none;
+            z-index: 3;
+            text-shadow: 0 0 20px #330000;
+        }
+
+        /* SYSTEM HACKED title - changed to YASHAR DESIGN HACKED */
+        .hacked-title {
+            font-size: 2.8rem;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: #ff1a1a;
+            text-shadow: 0 0 20px #cc0000, 0 0 60px #990000;
+            margin: 0.5rem 0 0.2rem;
+            word-break: break-word;
+        }
+
+        .hacked-title .highlight {
+            color: #ff4444;
+            text-shadow: 0 0 30px #ff0000, 0 0 80px #cc0000;
+        }
+
+        /* Red binary stream (0 and 1) */
+        .binary-storm {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.4rem 0.9rem;
+            margin: 2rem 0 1.2rem;
+            padding: 1rem 0.5rem;
+            background: rgba(20, 0, 0, 0.4);
+            border-radius: 2rem;
+            border: 1px solid #5a0000;
+            min-height: 70px;
+        }
+
+        .binary-storm span {
+            font-family: 'Courier New', monospace;
+            font-size: 1.7rem;
+            font-weight: 800;
+            color: #ff1a1a;
+            text-shadow: 0 0 12px #ff0000, 0 0 30px #880000;
+            animation: glitchBinary 2.2s infinite alternate;
+            letter-spacing: 0.05em;
+        }
+
+        .binary-storm span:nth-child(odd) {
+            animation-duration: 1.9s;
+            color: #ff4d4d;
+        }
+        .binary-storm span:nth-child(3n) {
+            animation-duration: 2.8s;
+        }
+        .binary-storm span:nth-child(5n+2) {
+            animation-duration: 1.5s;
+            color: #ff6666;
+        }
+
+        @keyframes glitchBinary {
+            0% { opacity: 0.6; transform: translateX(0px) scale(1); }
+            20% { opacity: 1; transform: translateX(-2px) scale(1.1); }
+            40% { opacity: 0.7; transform: translateX(3px) scale(0.9); }
+            60% { opacity: 1; transform: translateX(-1px) scale(1.05); }
+            80% { opacity: 0.9; transform: translateX(2px) scale(1); }
+            100% { opacity: 1; transform: translateX(0px) scale(1); }
+        }
+
+        /* Additional glitch text line */
+        .glitch-sub {
+            font-size: 1.1rem;
+            color: #b3b3b3;
+            letter-spacing: 0.2em;
+            border-top: 1px solid #3d0000;
+            padding-top: 1.5rem;
+            margin-top: 0.5rem;
+            font-weight: 300;
+            text-transform: uppercase;
+        }
+
+        .glitch-sub i {
+            color: #cc0000;
+            margin: 0 8px;
+            animation: pulseEx 1.2s infinite alternate;
+        }
+
+        /* responsive */
+        @media (max-width: 550px) {
+            .hack-card { padding: 1.8rem 1rem 2rem; border-radius: 2.5rem; }
+            .hacked-title { font-size: 1.8rem; }
+            .exclamation { font-size: 3.8rem; }
+            .binary-overlay .binary-art { font-size: 0.85rem; line-height: 1.5; }
+            .hacker-avatar { max-width: 300px; }
+            .binary-storm span { font-size: 1.2rem; gap: 0.3rem 0.6rem; }
+        }
+
+        @media (max-width: 400px) {
+            .hacked-title { font-size: 1.4rem; }
+            .binary-overlay .binary-art { font-size: 0.7rem; line-height: 1.4; }
+            .binary-storm span { font-size: 1rem; }
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased selection:bg-brand-500 selection:text-white">
+<body>
 
-    <header class="fixed top-0 left-0 right-0 z-50 glass-effect border-b border-slate-200/80 transition-all duration-300">
-        <!-- در موبایل محتوا وسط‌چین (justify-center) و در دسکتاپ به دو طرف چسبیده (md:justify-between) است -->
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-center md:justify-between">
-            <div class="flex items-center gap-4">
-                <!-- لوگوتایپ انگلیسی امن و گرافیکی (تنها متن هدر) -->
-                <div class="relative group cursor-default text-center md:text-right">
-                    <span class="text-xl md:text-2xl font-black tracking-wider bg-gradient-to-r from-indigo-600 via-purple-600 to-brand-600 bg-clip-text text-transparent drop-shadow-sm select-none">
-                        YASHAR DESIGN
-                    </span>
-                    <span class="block text-[10px] text-slate-500 font-medium tracking-widest text-center">DIGITAL SERVICE</span>
-                </div>
-            </div>
-            
-            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
-                <a href="#services" class="hover:text-brand-600 transition">خدمات ما</a>
-                <a href="#discount" class="hover:text-brand-600 transition flex items-center gap-1 text-emerald-600 font-semibold">
-                    <i class="fa-solid fa-gift animate-bounce"></i> تخفیف اولین خرید
-                </a>
-                <a href="#about" class="hover:text-brand-600 transition">درباره ما</a>
-                <a href="#faq" class="hover:text-brand-600 transition">سوالات متداول</a>
-            </nav>
+    <!-- Animated red matrix background (0s and 1s falling) -->
+    <div class="matrix-bg" id="matrixBg"></div>
 
-            <div class="hidden md:flex items-center gap-3">
-                <a href="https://ble.ir/order_registration_bot" target="_blank" class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-5 py-2.5 rounded-xl font-semibold text-sm shadow-md shadow-brand-500/20 transition transform hover:-translate-y-0.5">
-                    <i class="fa-solid fa-robot"></i> ربات ثبت سفارش
-                </a>
-            </div>
+    <!-- Main Hacked Card -->
+    <div class="hack-card">
+
+        <!-- Exclamation mark (⚠️) -->
+        <div class="exclamation">
+            <i class="fa-solid fa-triangle-exclamation"></i>
         </div>
-    </header>
 
-    <section class="pt-32 pb-20 md:pt-40 md:pb-28 overflow-hidden relative bg-gradient-to-b from-indigo-50/50 via-white to-slate-50">
-        <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-brand-500/10 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-700 mb-6">
-                <i class="fa-solid fa-sparkles"></i> کیفیت حرفه‌ای، قیمت منصفانه و تحویل سریع
-            </span>
-            <h1 class="text-4xl md:text-6xl font-black text-slate-900 tracking-tight leading-tight mb-6">
-                ایده‌های شما را به <span class="bg-gradient-to-r from-brand-600 to-indigo-500 bg-clip-text text-transparent">واقعیت دیجیتال</span> تبدیل می‌کنیم
-            </h1>
-            <p class="max-w-2xl mx-auto text-lg text-slate-600 mb-10 leading-relaxed">
-                در یاشار دیزاین فراتر از یک تیم فنی هستیم؛ ما شریک خلاق شما در مسیر رشد کسب‌وکار، طراحی مدرن و اجرای پروژه‌های حرفه‌ای هستیم.
-            </p>
-            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-                <a href="https://ble.ir/order_registration_bot" target="_blank" class="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-brand-600 hover:bg-brand-700 text-white font-bold px-8 py-4 rounded-2xl shadow-xl shadow-brand-500/30 transition transform hover:-translate-y-1 text-base">
-                    <i class="fa-solid fa-robot text-xl"></i> ثبت سفارش فوری در ربات بله
-                </a>
-                <a href="https://ble.ir/yashardesign" target="_blank" class="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-white hover:bg-slate-100 text-slate-800 font-bold px-8 py-4 rounded-2xl border border-slate-200 shadow-sm transition text-base">
-                    <i class="fa-solid fa-bullhorn text-indigo-600"></i> عضویت در کانال بله
-                </a>
-            </div>
-        </div>
-    </section>
+        <!-- ============================================= -->
+        <!-- HACKER AVATAR with image + binary overlay    -->
+        <!-- Face is hidden (hoodie/glitch effect)        -->
+        <!-- Binary pattern from image.png is RED         -->
+        <!-- ============================================= -->
+        <div class="hacker-avatar">
+            <!-- The actual image – hacker silhouette -->
+            <img src="https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=400&h=400&fit=crop&crop=center&auto=format" 
+                 alt="Hacker" 
+                 onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22400%22%3E%3Crect fill=%22%23111111%22 width=%22400%22 height=%22400%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 fill=%22%23333333%22 font-size=%2240%22 font-family=%22monospace%22%3EHACKER%3C/text%3E%3C/svg%3E'" />
 
-    <section id="discount" class="py-12 bg-gradient-to-r from-brand-600 to-indigo-700 text-white relative overflow-hidden my-8 shadow-2xl">
-        <div class="absolute -right-10 -bottom-10 opacity-10 text-9xl">
-            <i class="fa-solid fa-gift"></i>
-        </div>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
-            <div class="text-center md:text-right">
-                <div class="inline-flex items-center gap-2 bg-white/20 px-3 py-1 rounded-full text-xs font-bold mb-3">
-                    <i class="fa-solid fa-fire text-amber-300"></i> هدیه خوش‌آمدگویی
-                </div>
-                <h2 class="text-2xl md:text-3xl font-black mb-2">تا به حال از ما خرید نکردی؟</h2>
-                <p class="text-brand-100 max-w-xl text-sm md:text-base leading-relaxed">
-                    اگر تا به حال از ما خرید نکرده‌ای، یک تخفیف خیلی ویژه برای اولین خریدت در نظر گرفته‌ایم! همین حالا سفارشت را ثبت کن.
-                </p>
-            </div>
-            <a href="https://ble.ir/order_registration_bot" target="_blank" class="bg-white text-brand-700 hover:bg-slate-100 font-extrabold px-8 py-4 rounded-2xl shadow-lg transition transform hover:scale-105 whitespace-nowrap flex items-center gap-2">
-                <i class="fa-solid fa-percent"></i> دریافت تخفیف اولین خرید
-            </a>
-        </div>
-    </section>
-
-    <section id="services" class="py-20 bg-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-3xl mx-auto mb-16">
-                <h2 class="text-3xl font-black text-slate-900 mb-4">خدمات تخصصی یاشار دیزاین</h2>
-                <p class="text-slate-600">طیف گسترده‌ای از خدمات مدرن فنی، گرافیکی و محتوایی با بالاترین کیفیت و منصفانه‌ترین قیمت‌ها.</p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                
-                <!-- Service 1 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            🌐
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">طراحی سایت</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">طراحی رابط کاربری مدرن و زیبا برای کسب و کار شما.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۳۵۰.۰۰۰ تا ۲.۶۵۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
-
-                <!-- Service 2 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            📊
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">ساخت پاورپوینت حرفه‌ای</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">طراحی اسلایدهای بصری و تاثیرگذار برای ارائه‌های مدیریتی و بیزنس پلن‌ها.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۵۰.۰۰۰ تا ۲۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
-
-                <!-- Service 3 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            🎙️
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">تبدیل متن به صوت و بالعکس</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">پردازش سریع و با کیفیت صدا و متن.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۳۰.۰۰۰ تا ۱۵۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
-
-                <!-- Service 4 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            🌍
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">ترجمه حرفه‌ای</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">ترجمه تخصصی متون با رعایت دقیق اصطلاحات علمی و تجاری هر حوزه.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۳۰.۰۰۰ تا ۷۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
-
-                <!-- Service 5 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            🛠️
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">رفع اشکالات فنی</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">اصلاح باگ‌ها و بهینه‌سازی سرعت سایت‌های موجود.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۳۰۰.۰۰۰ تا ۹۵۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
-
-                <!-- Service 6 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            ✍️
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">تولید محتوا و کپی‌رایتینگ</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">نوشتن متون ترغیب‌کننده برای جذب مشتری و افزایش اعتبار برند شما.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۶۰.۰۰۰ تا ۳۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
-
-                <!-- Service 7 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            🎵
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">تولید موزیک فارسی</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">خلق قطعات موسیقی و بیت‌های اختصاصی با ابزارهای دیجیتال مدرن.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۷۰.۰۰۰ تا ۵۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
-
-                <!-- Service 8 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            🎧
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">تولید پادکست</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">راهبری فنی از ضبط تا تدوین پادکست‌های باکیفیت برای برندینگ شما.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۱۰۰.۰۰۰ تا ۵۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
-
-                <!-- Service 9 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            📄
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">خلاصه‌سازی اسناد</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">استخراج هوشمند نکات کلیدی از فایل‌های حجیم جهت صرفه‌جویی در زمان.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۴۵.۰۰۰ تا ۳۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
-
-                <!-- Service 10 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            🎨
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">طراحی لوگو و هویت بصری</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">خلق نشان‌های تجاری منحصر‌به‌فرد که شخصیت برند شما را بازتاب دهد.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۶۰.۰۰۰ تا ۷۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
-
-                <!-- Service 11 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            📉
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">پردازش و تحلیل داده</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">تبدیل داده‌های خام به نمودارهای کاربردی برای تصمیم‌گیری بهتر در بیزنس.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۱۰۰.۰۰۰ تا ۳۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
-
-                <!-- Service 12 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            🎬
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">تولید محتوای ویدیویی</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">ساخت ویدیوهای کوتاه و تیزرهای تبلیغاتی جذاب برای شبکه‌های اجتماعی.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۱۰۰.۰۰۰ تا ۵۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
-
-                <!-- Service 13 (Coming Soon) -->
-                <div class="bg-slate-50 border border-dashed border-slate-300 rounded-3xl p-8 flex flex-col justify-between relative overflow-hidden">
-                    <span class="absolute top-4 left-4 bg-amber-100 text-amber-700 text-xs font-bold px-3 py-1 rounded-full">به زودی</span>
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl mb-6">
-                            🤖
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">ساخت ربات تلگرام و بله</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">اتوماسیون پاسخگویی، فروش خودکار و مدیریت گروه‌ها.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60">
-                        <span class="text-xs text-amber-600 font-bold">به زودی...</span>
-                    </div>
-                </div>
-
-                <!-- Service 14 (Coming Soon) -->
-                <div class="bg-slate-50 border border-dashed border-slate-300 rounded-3xl p-8 flex flex-col justify-between relative overflow-hidden">
-                    <span class="absolute top-4 left-4 bg-amber-100 text-amber-700 text-xs font-bold px-3 py-1 rounded-full">به زودی</span>
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl mb-6">
-                            🔌
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">یکپارچه‌سازی API</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">متصل کردن سیستم‌های مختلف به سایت شما.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60">
-                        <span class="text-xs text-amber-600 font-bold">به زودی...</span>
-                    </div>
-                </div>
-
-                <!-- Service 15 (Custom Request) -->
-                <div class="bg-gradient-to-br from-brand-900 to-indigo-900 text-white rounded-3xl p-8 flex flex-col justify-between shadow-xl">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-white/10 text-white flex items-center justify-center text-2xl mb-6">
-                            ✨
-                        </div>
-                        <h3 class="text-xl font-bold text-white mb-3">سایر درخواست ها</h3>
-                        <p class="text-brand-100 text-sm leading-relaxed mb-6">ساخت قابلیت‌های جدید مطابق نیاز شما.</p>
-                    </div>
-                    <div class="pt-4 border-t border-white/10 flex items-center justify-between">
-                        <span class="text-xs text-brand-200">قیمت‌گذاری</span>
-                        <span class="text-xs font-bold bg-white/20 px-3 py-1.5 rounded-xl">با توجه به درخواست شما</span>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-    </section>
-
-    <section id="about" class="py-20 bg-slate-50 border-t border-slate-200/60">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-                <div>
-                    <span class="text-brand-600 font-bold text-sm bg-brand-100 px-3 py-1 rounded-lg inline-block mb-4">درباره ما</span>
-                    <h2 class="text-3xl md:text-4xl font-black text-slate-900 mb-6 leading-tight">در یاشار دیزاین، ما فراتر از یک تیم فنی هستیم</h2>
-                    <p class="text-slate-600 leading-relaxed mb-6">
-                        ما شریک خلاق شما در مسیر دیجیتال هستیم. هدف ما تبدیل ایده‌های پیچیده شما به تجربه‌های بصری و کاربری ساده، زیبا و قدرتمند است.
-                    </p>
-                    <div class="grid grid-cols-2 gap-6 pt-6 border-t border-slate-200">
-                        <div>
-                            <span class="block text-3xl font-black text-brand-600 mb-1">+۶۰</span>
-                            <span class="text-xs text-slate-500 font-medium">پروژه موفق</span>
-                        </div>
-                        <div>
-                            <span class="block text-3xl font-black text-brand-600 mb-1">۱۰۰٪</span>
-                            <span class="text-xs text-slate-500 font-medium">رضایت مشتری</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
-                        <div class="text-3xl mb-4">🕒</div>
-                        <h4 class="font-bold text-slate-900 mb-2">پشتیبانی ۷/۲۴</h4>
-                        <p class="text-xs text-slate-500 leading-relaxed">ما در تمام ساعات شبانه‌روز برای همراهی شما آماده هستیم.</p>
-                    </div>
-                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 sm:translate-y-6">
-                        <div class="text-3xl mb-4">🎯</div>
-                        <h4 class="font-bold text-slate-900 mb-2">تخصص گسترده</h4>
-                        <p class="text-xs text-slate-500 leading-relaxed">تمرکز ما بر پوشش تمامی حوزه‌های مدرن طراحی و توسعه است.</p>
-                    </div>
+            <!-- Red binary overlay on top of image -->
+            <div class="binary-overlay">
+                <div class="binary-art">
+                    <span class="line">101011100</span>
+                    <span class="line">00011010</span>
+                    <span class="line">000100110010</span>
+                    <span class="line">0000000100100011</span>
+                    <span class="line">1001101010111100110</span>
                 </div>
             </div>
         </div>
-    </section>
 
-    <section id="faq" class="py-20 bg-white">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center mb-16">
-                <h2 class="text-3xl font-black text-slate-900 mb-4">سوالات متداول</h2>
-                <p class="text-slate-600">پاسخ به پرسش‌های رایج شما درباره نحوه ثبت سفارش و ارائه خدمات</p>
-            </div>
-
-            <div class="space-y-4">
-                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6">
-                    <h3 class="font-bold text-slate-900 mb-2 flex items-center gap-2">
-                        <i class="fa-solid fa-circle-question text-brand-600"></i> چطور می‌توانم سفارشم را ثبت کنم؟
-                    </h3>
-                    <p class="text-sm text-slate-600 pr-6 leading-relaxed">شما می‌توانید با مراجعه به ربات ثبت سفارش بله به آدرس <a href="https://ble.ir/order_registration_bot" target="_blank" class="text-brand-600 font-bold underline">ble.ir/order_registration_bot</a> درخواست خود را ثبت کنید.</p>
-                </div>
-
-                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6">
-                    <h3 class="font-bold text-slate-900 mb-2 flex items-center gap-2">
-                        <i class="fa-solid fa-circle-question text-brand-600"></i> تخفیف اولین خرید چطور اعمال می‌شود؟
-                    </h3>
-                    <p class="text-sm text-slate-600 pr-6 leading-relaxed">اگر تا به حال از ما خرید نکرده‌ای، برای سفارش اولت تخفیف ویژه‌ای در نظر گرفته ایم که کافیست در ربات اعلام کنی.</p>
-                </div>
-            </div>
+        <!-- SYSTEM HACKED title - changed to YASHAR DESIGN HACKED -->
+        <div class="hacked-title">
+            <span class="highlight">YASHAR</span> DESIGN<br/>
+            <span style="font-size: 0.9em; letter-spacing: 0.15em;">HACKED</span>
         </div>
-    </section>
 
-    <footer class="bg-slate-900 text-white pt-16 pb-12 border-t border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
-                <div>
-                    <div class="flex items-center gap-3 mb-4">
-                        <span class="text-2xl font-bold">یاشار دیزاین</span>
-                    </div>
-                    <p class="text-slate-400 text-sm leading-relaxed">
-                        مرجع تخصصی خدمات طراحی، توسعه وب، ترجمه، تولید محتوا و هوش مصنوعی با بهترین قیمت و کیفیت.
-                    </p>
-                </div>
-                <div>
-                    <h4 class="font-bold text-lg mb-4">دسترسی سریع</h4>
-                    <ul class="space-y-2 text-sm text-slate-400">
-                        <li><a href="#services" class="hover:text-white transition">خدمات ما</a></li>
-                        <li><a href="#discount" class="hover:text-white transition">تخفیف اولین خرید</a></li>
-                        <li><a href="#about" class="hover:text-white transition">درباره ما</a></li>
-                        <li><a href="#faq" class="hover:text-white transition">سوالات متداول</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4 class="font-bold text-lg mb-4">ارتباط با ما</h4>
-                    <p class="text-sm text-slate-400 mb-4">برای سفارش و عضویت در کانال از لینک‌های زیر استفاده کنید:</p>
-                    <div class="flex flex-col gap-3">
-                        <a href="https://ble.ir/yashardesign" target="_blank" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2.5 rounded-xl text-sm font-semibold transition border border-slate-700">
-                            <i class="fa-solid fa-bullhorn text-brand-400"></i> عضویت در کانال بله
-                        </a>
-                        <a href="https://ble.ir/order_registration_bot" target="_blank" class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition">
-                            <i class="fa-solid fa-robot"></i> ربات ثبت سفارش
-                        </a>
-                    </div>
-                </div>
-            </div>
-            <div class="pt-8 border-t border-slate-800 text-center text-xs text-slate-500">
-                تمامی حقوق محفوظ است © ۱۴۰۵ - یاشار دیزاین (Yashar Design)
-            </div>
+        <!-- Red binary stream (extra 0 and 1 for effect) -->
+        <div class="binary-storm" id="binaryContainer">
+            <!-- Will be filled by JS with random 0/1 -->
         </div>
-    </footer>
 
-    <!-- اسکریپت امنیتی ضد سرقت و قفل محتوا -->
+        <!-- Extra glitch line -->
+        <div class="glitch-sub">
+            <i class="fa-solid fa-skull"></i> 
+            ACCESS DENIED <i class="fa-solid fa-bolt"></i> 
+            <span style="color:#aa0000;">ROOT KIT</span> 
+            <i class="fa-solid fa-skull"></i>
+        </div>
+
+    </div>
+
     <script>
-        // ۱. غیرفعال کردن کلیک راست
-        document.addEventListener('contextmenu', function(e) {
-            e.preventDefault();
-            alert('طراحی و محتوا متعلق به یاشار دیزاین می‌باشد و کپی‌برداری مجاز نیست.');
+        // ------------------------------------------------------------------
+        // 1. Generate falling red binary in the background (matrix effect)
+        // ------------------------------------------------------------------
+        const matrixBg = document.getElementById('matrixBg');
+        const symbols = ['0', '1'];
+        let matrixInterval;
+
+        function createFallingChars() {
+            const containerWidth = window.innerWidth;
+            const charCount = Math.floor(containerWidth / 28) + 15;
+
+            for (let i = 0; i < charCount; i++) {
+                const span = document.createElement('span');
+                span.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                span.style.left = Math.random() * 100 + '%';
+                span.style.fontSize = (0.8 + Math.random() * 1.8) + 'rem';
+                span.style.animationDuration = (8 + Math.random() * 18) + 's';
+                span.style.animationDelay = (Math.random() * 20) + 's';
+                span.style.opacity = 0.15 + Math.random() * 0.2;
+                matrixBg.appendChild(span);
+            }
+        }
+        createFallingChars();
+
+        window.addEventListener('resize', () => {
+            matrixBg.innerHTML = '';
+            createFallingChars();
         });
 
-        // ۲. بستن کلیدهای میانبر Inspect (F12, Ctrl+Shift+I, Ctrl+U)
-        document.addEventListener('keydown', function(e) {
-            if (
-                e.key === 'F12' || 
+        // ------------------------------------------------------------------
+        // 2. Fill binary storm with red 0 and 1 (animated)
+        // ------------------------------------------------------------------
+        const binaryContainer = document.getElementById('binaryContainer');
+        const BINARY_COUNT = 28;
+
+        function generateBinaryString(length) {
+            let str = '';
+            for (let i = 0; i < length; i++) {
+                str += Math.random() > 0.5 ? '1' : '0';
+            }
+            return str;
+        }
+
+        function renderBinary() {
+            binaryContainer.innerHTML = '';
+            const chars = generateBinaryString(BINARY_COUNT).split('');
+            chars.forEach(char => {
+                const span = document.createElement('span');
+                span.textContent = char;
+                span.style.animationDelay = (Math.random() * 0.8) + 's';
+                binaryContainer.appendChild(span);
+            });
+        }
+
+        renderBinary();
+
+        setInterval(() => {
+            const spans = binaryContainer.querySelectorAll('span');
+            const changeCount = Math.floor(Math.random() * 6) + 3;
+            for (let i = 0; i < changeCount; i++) {
+                const idx = Math.floor(Math.random() * spans.length);
+                spans[idx].textContent = Math.random() > 0.5 ? '1' : '0';
+                spans[idx].style.animation = 'none';
+                setTimeout(() => {
+                    spans[idx].style.animation = '';
+                }, 10);
+            }
+        }, 1800);
+
+        setInterval(() => {
+            const spans = binaryContainer.querySelectorAll('span');
+            spans.forEach(span => {
+                span.textContent = Math.random() > 0.5 ? '1' : '0';
+                span.style.animation = 'none';
+                setTimeout(() => {
+                    span.style.animation = '';
+                }, 20);
+            });
+        }, 7000);
+
+        // ------------------------------------------------------------------
+        // 3. Disable right-click / inspect (hacker vibe)
+        // ------------------------------------------------------------------
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            alert('⚠️ YASHAR DESIGN HACKED ⚠️\nAccess to this console is denied.');
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'F12' || 
                 (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'C' || e.key === 'J')) || 
-                (e.ctrlKey && e.key === 'U')
-            ) {
+                (e.ctrlKey && e.key === 'U')) {
                 e.preventDefault();
-                alert('دسترسی به سورس‌کد قفل شده است.');
+                alert('🔒 HACKER DETECTED 🔒\nNice try, but this is a simulation.');
                 return false;
             }
         });
+
+        console.log('%c⚠️ YASHAR DESIGN HACKED ⚠️', 'color: #ff0000; font-size: 30px; font-weight: bold;');
+        console.log('%c0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1', 'color: #ff3333; font-size: 20px;');
+        console.log('%cYou are in the matrix, Neo.', 'color: #880000; font-size: 16px;');
     </script>
+
 </body>
 </html>
