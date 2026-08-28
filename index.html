@@ -1,486 +1,697 @@
-<!DOCTYPE html>
-<html lang="fa" dir="rtl" class="scroll-smooth">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>یاشار دیزاین | مرجع خدمات دیجیتال، طراحی و هوش مصنوعی</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome for Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Font Vazirmatn -->
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Vazirmatn', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#eef2ff',
-                            100: '#e0e7ff',
-                            500: '#6366f1',
-                            600: '#4f46e5',
-                            700: '#4338ca',
-                            900: '#312e81',
-                        }
-                    }
-                }
-            }
+import numpy as np
+import matplotlib
+matplotlib.use("TkAgg")
+import matplotlib.pyplot as plt
+import matplotlib.patches as patches
+from matplotlib.animation import FuncAnimation
+from config import *
+from phase1_environment import Environment
+from aco import run_aco
+from pruning import prune_path
+from cluster_env import ObstacleAwareClustering
+from visualize_pruned import visualize_pruned_path
+from visualize_clusters import visualize_clusters
+from q_learning_agent import QLearningAgent
+from routing_environment import RoutingEnvironment
+from evaluate import NetworkEvaluator
+from dynamic_obstacles import DynamicObstacleManager
+from dwa_planner import DWAPlanner
+from tsp_helper import nearest_neighbor_tsp, two_opt_improve
+from obstacle_utils import line_intersects_obstacle
+
+
+# ================= DWA Full Path =================
+def compute_dwa_path(routing_env, path, obstacles, bird_manager):
+    """
+    مسیر گسسته رو با DWA به مسیر پیوسته تبدیل می‌کنه.
+    برای هر segment:
+    - اگه مستقیم بود → خط مستقیم
+    - اگه مانع داشت → DWA دور می‌زنه
+    """
+    dwa = DWAPlanner(obstacles=obstacles, bird_manager=bird_manager)
+    full_trajectory = []
+
+    for i in range(len(path) - 1):
+        start_pos = routing_env.routing_nodes[path[i]]
+        goal_pos = routing_env.routing_nodes[path[i + 1]]
+        segment = dwa.navigate(start_pos, goal_pos, max_steps=400, goal_threshold=5.0)
+        if segment:
+            full_trajectory.extend(segment)
+
+    if not full_trajectory:
+        return np.array([])
+    print(type(obstacles))
+    print(obstacles)
+    return np.array(full_trajectory)
+
+
+# ================= Animate Birds =================
+def animate_birds(bird_manager, obstacles, sensors, routing_env, path, dwa_trajectory=None):
+    fig, ax = plt.subplots(figsize=(10, 10))
+
+    for obs in obstacles:
+        rect = patches.Rectangle(
+            (obs["x"], obs["y"]),
+            obs["width"], obs["length"],
+            color="gray", alpha=0.5
+        )
+        ax.add_patch(rect)
+
+    for s in sensors:
+        if s.get("is_special"):
+            continue
+        ax.scatter(s["x"], s["y"], c="blue", s=20, zorder=3)
+
+    if dwa_trajectory is not None and len(dwa_trajectory) > 1:
+        ax.plot(dwa_trajectory[:, 0], dwa_trajectory[:, 1],
+                "g-", linewidth=2, zorder=4, label="DWA Path", alpha=0.7)
+
+    for i in range(len(path) - 1):
+        p1 = routing_env.routing_nodes[path[i]]
+        p2 = routing_env.routing_nodes[path[i+1]]
+        ax.plot([p1[0], p2[0]], [p1[1], p2[1]], "b--", alpha=0.3, linewidth=1)
+
+    ax.scatter(routing_env.routing_nodes[0][0], routing_env.routing_nodes[0][1],
+               c="green", s=200, marker="^", zorder=7, label="Source")
+    ax.scatter(routing_env.routing_nodes[-1][0], routing_env.routing_nodes[-1][1],
+               c="purple", s=200, marker="v", zorder=7, label="Destination")
+
+    bird_scatters = []
+    bird_circles = []
+    for bird in bird_manager.birds:
+        sc = ax.scatter(bird.x, bird.y, c="orange", s=100, marker="^", zorder=6)
+        circle = plt.Circle((bird.x, bird.y), bird.DANGER_RADIUS,
+                            color="orange", fill=False, linestyle="--", alpha=0.5)
+        ax.add_patch(circle)
+        bird_scatters.append(sc)
+        bird_circles.append(circle)
+
+    ax.set_xlim(0, WORLD_X)
+    ax.set_ylim(0, WORLD_Y)
+    ax.set_title("Birds Movement Animation")
+    ax.legend()
+    ax.grid(True)
+
+    def update(frame):
+        bird_manager.update()
+        for i, bird in enumerate(bird_manager.birds):
+            bird_scatters[i].set_offsets([bird.x, bird.y])
+            bird_circles[i].center = (bird.x, bird.y)
+        return bird_scatters + bird_circles
+
+    ani = FuncAnimation(fig, update, frames=100, interval=200, blit=False)
+    plt.show()
+
+
+# ================= Visualize Route =================
+def visualize_route(routing_env, path, sensors, obstacles, clusterer,
+                    bird_manager=None, dwa_trajectory=None):
+    fig, ax = plt.subplots(figsize=(12, 12))
+
+    # موانع - قرمز اگه مسیر مستقیم RL2 از اون رد می‌شه
+    for obs in obstacles:
+        is_blocked = any(
+            line_intersects_obstacle(
+                routing_env.routing_nodes[path[i]],
+                routing_env.routing_nodes[path[i+1]],
+                obstacles
+            )
+            for i in range(len(path) - 1)
+        )
+        rect = patches.Rectangle(
+            (obs["x"], obs["y"]),
+            obs["width"], obs["length"],
+            color="red" if is_blocked else "gray",
+            alpha=0.6 if is_blocked else 0.4,
+            zorder=1
+        )
+        ax.add_patch(rect)
+        if is_blocked:
+            ax.text(
+                obs["x"] + obs["width"] / 2,
+                obs["y"] + obs["length"] / 2,
+                "✗", ha="center", va="center",
+                color="white", fontsize=12, fontweight="bold"
+            )
+
+    # سنسورها
+    for s in sensors:
+        if s.get("is_special"):
+            continue
+        ax.scatter(s["x"], s["y"], c="blue", s=30, zorder=3, alpha=0.5)
+
+    # head ها
+    for cid, head in clusterer.heads.items():
+        if head is None:
+            continue
+        ax.scatter(sensors[head]["x"], sensors[head]["y"],
+                   c="red", s=200, marker="*", zorder=5)
+        ax.annotate(f"CH{cid}",
+                    (sensors[head]["x"], sensors[head]["y"]),
+                    textcoords="offset points", xytext=(5, 5),
+                    fontsize=9, fontweight="bold")
+
+    # پرندگان
+    if bird_manager:
+        for i, bird in enumerate(bird_manager.birds):
+            ax.scatter(bird.x, bird.y, c="orange", s=150, marker="^", zorder=6)
+            circle = plt.Circle((bird.x, bird.y), bird.DANGER_RADIUS,
+                               color="orange", fill=False, linestyle="--", alpha=0.6)
+            ax.add_patch(circle)
+            ax.annotate(f"B{i+1}", (bird.x, bird.y),
+                       textcoords="offset points", xytext=(5, 5),
+                       fontsize=8, color="darkorange")
+
+    # مسیر گسسته RL2 - خط چین
+    for i in range(len(path) - 1):
+        p1 = routing_env.routing_nodes[path[i]]
+        p2 = routing_env.routing_nodes[path[i+1]]
+        blocked = line_intersects_obstacle(p1, p2, obstacles)
+        ax.annotate("", xy=p2, xytext=p1,
+                    arrowprops=dict(
+                        arrowstyle="->",
+                        color="red" if blocked else "cornflowerblue",
+                        lw=1.5, linestyle="dashed"
+                    ), zorder=2)
+
+    # مسیر واقعی DWA - خط سبز پیوسته
+    if dwa_trajectory is not None and len(dwa_trajectory) > 1:
+        ax.plot(dwa_trajectory[:, 0], dwa_trajectory[:, 1],
+               color="limegreen", linewidth=3, zorder=6,
+               label="DWA Path (avoids obstacles)")
+
+        # فلش‌های جهت
+        step = max(1, len(dwa_trajectory) // 15)
+        for k in range(0, len(dwa_trajectory) - step, step):
+            p1 = dwa_trajectory[k]
+            p2 = dwa_trajectory[k + step]
+            ax.annotate("", xy=p2, xytext=p1,
+                       arrowprops=dict(arrowstyle="->", color="darkgreen", lw=1.5),
+                       zorder=7)
+
+    # source و destination
+    ax.scatter(routing_env.routing_nodes[0][0], routing_env.routing_nodes[0][1],
+               c="lime", s=300, marker="^", zorder=9,
+               edgecolors="darkgreen", linewidths=2, label="Source")
+    ax.scatter(routing_env.routing_nodes[-1][0], routing_env.routing_nodes[-1][1],
+               c="mediumpurple", s=300, marker="v", zorder=9,
+               edgecolors="purple", linewidths=2, label="Destination")
+
+    ax.set_title(
+        "UAV Route: RL2 (dashed) vs DWA actual path (green)\n"
+        "Red obstacles = blocked path → DWA detours around them",
+        fontsize=11
+    )
+    ax.set_xlim(0, WORLD_X)
+    ax.set_ylim(0, WORLD_Y)
+
+    red_patch = patches.Patch(color="red", alpha=0.6, label="Blocked obstacle")
+    gray_patch = patches.Patch(color="gray", alpha=0.4, label="Clear obstacle")
+    blue_line = plt.Line2D([0], [0], color="cornflowerblue", linestyle="--", lw=1.5,
+                           label="RL2 route (discrete)")
+    green_line = plt.Line2D([0], [0], color="limegreen", lw=3,
+                            label="DWA path (continuous)")
+    orange_patch = patches.Patch(color="orange", alpha=0.6, label="Bird danger zone")
+
+    ax.legend(handles=[red_patch, gray_patch, blue_line, green_line, orange_patch],
+              loc="upper right", fontsize=9)
+    ax.grid(True, alpha=0.3)
+    plt.tight_layout()
+    plt.show()
+
+
+# ================= Energy Model =================
+def tx_energy(distance):
+    if distance < D0:
+        return PACKET_SIZE * E_ELEC + PACKET_SIZE * EPS_FS * distance ** 2
+    else:
+        return PACKET_SIZE * E_ELEC + PACKET_SIZE * EPS_MP * distance ** 4
+
+
+def rx_energy():
+    return PACKET_SIZE * E_ELEC
+
+
+# ================= Transmission =================
+def simulate_transmission(routing_env, path, clusterer):
+    """
+    مدل کامل مصرف انرژی WSN:
+
+    1- اعضای خوشه داده را به CH ارسال می‌کنند
+    2- CH انرژی دریافت مصرف می‌کند
+    3- CH داده تجمیع شده را ارسال می‌کند
+    """
+
+    total_energy = 0
+
+    # =====================================
+    # مرحله 1:
+    # Sensor -> Cluster Head
+    # =====================================
+
+    for cid, members in clusterer.clusters.items():
+
+        head = clusterer.heads.get(cid)
+
+        if head is None:
+            continue
+
+        head_energy = 0
+
+        for node in members:
+
+            # خود CH به خودش ارسال نمی‌کند
+            if node == head:
+                continue
+
+            sensor_pos = np.array([
+                clusterer.sensors[node]["x"],
+                clusterer.sensors[node]["y"]
+            ])
+
+            head_pos = np.array([
+                clusterer.sensors[head]["x"],
+                clusterer.sensors[head]["y"]
+            ])
+
+            distance = np.linalg.norm(
+                sensor_pos - head_pos
+            )
+
+            # انرژی ارسال سنسور
+            tx = tx_energy(distance)
+
+            # کم کردن انرژی sensor
+            clusterer.sensors[node]["energy"] -= tx
+
+            # انرژی دریافت CH
+            rx = rx_energy()
+
+            clusterer.sensors[head]["energy"] -= rx
+
+            total_energy += tx + rx
+
+    # =====================================
+    # مرحله 2:
+    # CH -> UAV / CH بعدی
+    # =====================================
+
+    for i in range(len(path) - 1):
+
+        current = path[i]
+
+        if routing_env.node_types[current] != "head":
+            continue
+
+        p1 = routing_env.routing_nodes[path[i]]
+        p2 = routing_env.routing_nodes[path[i + 1]]
+
+        distance = np.linalg.norm(
+            p2 - p1
+        )
+
+        cost = tx_energy(distance)
+
+        sensor_id = routing_env.head_sensor_ids[current]
+
+        if sensor_id is not None:
+            clusterer.sensors[sensor_id]["energy"] -= cost
+
+            clusterer.sensors[sensor_id]["energy"] = max(
+                0,
+                clusterer.sensors[sensor_id]["energy"]
+            )
+
+        total_energy += cost
+
+    return total_energy
+
+
+# ================= Check Dead Heads =================
+def check_and_replace_dead_heads(clusterer):
+    for cid in clusterer.clusters:
+        clusterer.clusters[cid] = [
+            s for s in clusterer.clusters[cid]
+            if clusterer.sensors[s]["energy"] > 0
+            or clusterer.sensors[s].get("is_special", False)
+        ]
+
+    dead_heads = []
+    for cid, head in clusterer.heads.items():
+        if head is None:
+            continue
+        if clusterer.sensors[head]["energy"] <= 0:
+            dead_heads.append(cid)
+
+    if dead_heads:
+        print(f"Dead heads detected: {dead_heads} - Reselecting...")
+        clusterer.heads = clusterer.cluster_heads()
+
+    return len(dead_heads)
+
+
+# ================= Run RL1 Episodes =================
+def run_rl1_episodes(clusterer, rl1_agent, routing_feedback, bird_manager, n_episodes=10):
+    rewards = []
+
+    for _ in range(n_episodes):
+        clusterer.bird_positions = bird_manager.get_positions()
+        state = clusterer.get_network_state()
+        action = rl1_agent.act(state)
+
+        if len(clusterer.clusters) < clusterer.MIN_CLUSTERS:
+            action = max(action, 1)
+        elif len(clusterer.clusters) > clusterer.MAX_CLUSTERS:
+            action = min(action, 0)
+
+        clusterer.apply_action(action)
+        clusterer.heads = clusterer.cluster_heads()
+        next_state = clusterer.get_network_state()
+
+        cluster_reward = clusterer.compute_reward()
+        joint_reward = cluster_reward
+
+        if routing_feedback:
+            if routing_feedback.get("all_heads_visited", False):
+                joint_reward += 100
+            else:
+                joint_reward -= 50 * routing_feedback.get("unvisited_count", 0)
+
+            loads = list(routing_feedback.get("head_energy_load", {}).values())
+            if len(loads) > 1:
+                joint_reward -= 10 * np.std(loads)
+
+            joint_reward += 0.05 * routing_feedback.get("total_reward", 0)
+            joint_reward -= 0.10 * routing_feedback.get("danger_penalty", 0)
+            joint_reward -= 0.01 * routing_feedback.get("trajectory_length", 0)
+
+            if routing_feedback.get("path_safe", True):
+                joint_reward += 20
+
+        rl1_agent.update(state, action, joint_reward, next_state)
+        rewards.append(joint_reward)
+
+    rl1_agent.epsilon = max(0.15, rl1_agent.epsilon * 0.995)
+    return rewards
+
+
+# ================= Run RL2 Episodes =================
+def run_rl2_episodes(routing_env, rl2_agent, bird_manager, n_episodes=20, max_steps=30):
+    rewards = []
+    last_result = {}
+
+    tsp_path = nearest_neighbor_tsp(
+        routing_env.routing_nodes, routing_env.node_types, start_idx=0
+    )
+    tsp_path, tsp_cost = two_opt_improve(routing_env.routing_nodes, tsp_path)
+
+    for _ in range(n_episodes):
+        bird_manager.update()
+        state = routing_env.reset()
+        done = False
+        steps = 0
+        total_reward = 0
+
+        while not done and steps < max_steps:
+            valid_actions = [i for i in range(1, len(routing_env.routing_nodes))
+                             if i not in routing_env.visited]
+            if not valid_actions:
+                valid_actions = [len(routing_env.routing_nodes) - 1]
+
+            action = rl2_agent.act(state, valid_actions)
+            next_state, reward, done = routing_env.step(action)
+
+            current_idx = routing_env.current_node
+            if current_idx in tsp_path:
+                tsp_idx = tsp_path.index(current_idx)
+                if tsp_idx + 1 < len(tsp_path) and tsp_path[tsp_idx + 1] == action:
+                    reward += 5
+
+            rl2_agent.update(state, action, reward, next_state)
+            state = next_state
+            total_reward += reward
+            steps += 1
+
+        unvisited = routing_env.get_unvisited_heads()
+        danger_penalty = bird_manager.get_danger_penalty(
+            list(routing_env.visited), routing_env.routing_nodes
+        )
+
+        last_result = {
+            "total_reward": total_reward,
+            "all_heads_visited": len(unvisited) == 0 and done,
+            "unvisited_count": len(unvisited),
+            "head_energy_load": routing_env.head_energy_load,
+            "done": done,
+            "danger_penalty": danger_penalty,
+            "path_safe": bird_manager.is_path_safe(
+                list(routing_env.visited), routing_env.routing_nodes
+            ),
+            "tsp_cost": tsp_cost
         }
-    </script>
-    <style>
-        body {
-            font-family: 'Vazirmatn', sans-serif;
-            user-select: none; /* جلوگیری از انتخاب و کپی متن */
-            -webkit-user-select: none;
-            -moz-user-select: none;
-            -ms-user-select: none;
-        }
-        .glass-effect {
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(12px);
-        }
-        .dark .glass-effect {
-            background: rgba(15, 23, 42, 0.85);
-        }
-    </style>
-</head>
-<body class="bg-slate-50 text-slate-800 antialiased selection:bg-brand-500 selection:text-white">
+        rewards.append(total_reward)
 
-    <header class="fixed top-0 left-0 right-0 z-50 glass-effect border-b border-slate-200/80 transition-all duration-300">
-        <!-- در موبایل محتوا وسط‌چین (justify-center) و در دسکتاپ به دو طرف چسبیده (md:justify-between) است -->
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-center md:justify-between">
-            <div class="flex items-center gap-4">
-                <!-- لوگوتایپ انگلیسی امن و گرافیکی (تنها متن هدر) -->
-                <div class="relative group cursor-default text-center md:text-right">
-                    <span class="text-xl md:text-2xl font-black tracking-wider bg-gradient-to-r from-indigo-600 via-purple-600 to-brand-600 bg-clip-text text-transparent drop-shadow-sm select-none">
-                        YASHAR DESIGN
-                    </span>
-                    <span class="block text-[10px] text-slate-500 font-medium tracking-widest text-center">DIGITAL SERVICE</span>
-                </div>
-            </div>
-            
-            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
-                <a href="#services" class="hover:text-brand-600 transition">خدمات ما</a>
-                <a href="#discount" class="hover:text-brand-600 transition flex items-center gap-1 text-emerald-600 font-semibold">
-                    <i class="fa-solid fa-gift animate-bounce"></i> تخفیف اولین خرید
-                </a>
-                <a href="#about" class="hover:text-brand-600 transition">درباره ما</a>
-                <a href="#faq" class="hover:text-brand-600 transition">سوالات متداول</a>
-            </nav>
+    rl2_agent.epsilon = max(0.05, rl2_agent.epsilon * 0.998)
+    return rewards, last_result
 
-            <div class="hidden md:flex items-center gap-3">
-                <a href="https://ble.ir/order_registration_bot" target="_blank" class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-5 py-2.5 rounded-xl font-semibold text-sm shadow-md shadow-brand-500/20 transition transform hover:-translate-y-0.5">
-                    <i class="fa-solid fa-robot"></i> ربات ثبت سفارش
-                </a>
-            </div>
-        </div>
-    </header>
 
-    <section class="pt-32 pb-20 md:pt-40 md:pb-28 overflow-hidden relative bg-gradient-to-b from-indigo-50/50 via-white to-slate-50">
-        <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-brand-500/10 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-            <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-700 mb-6">
-                <i class="fa-solid fa-sparkles"></i> کیفیت حرفه‌ای، قیمت منصفانه و تحویل سریع
-            </span>
-            <h1 class="text-4xl md:text-6xl font-black text-slate-900 tracking-tight leading-tight mb-6">
-                ایده‌های شما را به <span class="bg-gradient-to-r from-brand-600 to-indigo-500 bg-clip-text text-transparent">واقعیت دیجیتال</span> تبدیل می‌کنیم
-            </h1>
-            <p class="max-w-2xl mx-auto text-lg text-slate-600 mb-10 leading-relaxed">
-                در یاشار دیزاین فراتر از یک تیم فنی هستیم؛ ما شریک خلاق شما در مسیر رشد کسب‌وکار، طراحی مدرن و اجرای پروژه‌های حرفه‌ای هستیم.
-            </p>
-            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
-                <a href="https://ble.ir/order_registration_bot" target="_blank" class="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-brand-600 hover:bg-brand-700 text-white font-bold px-8 py-4 rounded-2xl shadow-xl shadow-brand-500/30 transition transform hover:-translate-y-1 text-base">
-                    <i class="fa-solid fa-robot text-xl"></i> ثبت سفارش فوری در ربات بله
-                </a>
-                <a href="https://ble.ir/yashardesign" target="_blank" class="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-white hover:bg-slate-100 text-slate-800 font-bold px-8 py-4 rounded-2xl border border-slate-200 shadow-sm transition text-base">
-                    <i class="fa-solid fa-bullhorn text-indigo-600"></i> عضویت در کانال بله
-                </a>
-            </div>
-        </div>
-    </section>
+# ================= Get Best Path =================
+def get_best_path(routing_env, rl2_agent):
+    state = routing_env.reset()
+    done = False
+    path = [0]
+    steps = 0
 
-    <section id="discount" class="py-12 bg-gradient-to-r from-brand-600 to-indigo-700 text-white relative overflow-hidden my-8 shadow-2xl">
-        <div class="absolute -right-10 -bottom-10 opacity-10 text-9xl">
-            <i class="fa-solid fa-gift"></i>
-        </div>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
-            <div class="text-center md:text-right">
-                <div class="inline-flex items-center gap-2 bg-white/20 px-3 py-1 rounded-full text-xs font-bold mb-3">
-                    <i class="fa-solid fa-fire text-amber-300"></i> هدیه خوش‌آمدگویی
-                </div>
-                <h2 class="text-2xl md:text-3xl font-black mb-2">تا به حال از ما خرید نکردی؟</h2>
-                <p class="text-brand-100 max-w-xl text-sm md:text-base leading-relaxed">
-                    اگر تا به حال از ما خرید نکرده‌ای، یک تخفیف خیلی ویژه برای اولین خریدت در نظر گرفته‌ایم! همین حالا سفارشت را ثبت کن.
-                </p>
-            </div>
-            <a href="https://ble.ir/order_registration_bot" target="_blank" class="bg-white text-brand-700 hover:bg-slate-100 font-extrabold px-8 py-4 rounded-2xl shadow-lg transition transform hover:scale-105 whitespace-nowrap flex items-center gap-2">
-                <i class="fa-solid fa-percent"></i> دریافت تخفیف اولین خرید
-            </a>
-        </div>
-    </section>
+    while not done and steps < 50:
+        valid_actions = [i for i in range(1, len(routing_env.routing_nodes) - 1)
+                         if i not in routing_env.visited]
+        if not valid_actions:
+            valid_actions = [len(routing_env.routing_nodes) - 1]
 
-    <section id="services" class="py-20 bg-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-3xl mx-auto mb-16">
-                <h2 class="text-3xl font-black text-slate-900 mb-4">خدمات تخصصی یاشار دیزاین</h2>
-                <p class="text-slate-600">طیف گسترده‌ای از خدمات مدرن فنی، گرافیکی و محتوایی با بالاترین کیفیت و منصفانه‌ترین قیمت‌ها.</p>
-            </div>
+        q_values = rl2_agent.Q.get(state, np.zeros(rl2_agent.n_actions))
+        action = max(valid_actions,
+                     key=lambda a: q_values[a] if a < len(q_values) else -999)
+        state, reward, done = routing_env.step(action)
+        path.append(routing_env.current_node)
+        steps += 1
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                
-                <!-- Service 1 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            🌐
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">طراحی سایت</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">طراحی رابط کاربری مدرن و زیبا برای کسب و کار شما.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۳۵۰.۰۰۰ تا ۲.۶۵۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
+    return path
 
-                <!-- Service 2 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            📊
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">ساخت پاورپوینت حرفه‌ای</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">طراحی اسلایدهای بصری و تاثیرگذار برای ارائه‌های مدیریتی و بیزنس پلن‌ها.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۵۰.۰۰۰ تا ۲۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
 
-                <!-- Service 3 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            🎙️
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">تبدیل متن به صوت و بالعکس</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">پردازش سریع و با کیفیت صدا و متن.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۳۰.۰۰۰ تا ۱۵۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
+# ================= MAIN =================
+def main():
 
-                <!-- Service 4 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            🌍
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">ترجمه حرفه‌ای</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">ترجمه تخصصی متون با رعایت دقیق اصطلاحات علمی و تجاری هر حوزه.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۳۰.۰۰۰ تا ۷۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
+    # ===== مرحله ۱: ACO + Pruning =====
+    env = Environment(
+        num_sensors=NUM_SENSORS,
+        num_obstacles=NUM_OBSTACLES,
+        world_x=WORLD_X,
+        world_y=WORLD_Y,
+        obstacle_clearance=OBSTACLE_CLEARANCE
+    )
 
-                <!-- Service 5 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            🛠️
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">رفع اشکالات فنی</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">اصلاح باگ‌ها و بهینه‌سازی سرعت سایت‌های موجود.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۳۰۰.۰۰۰ تا ۹۵۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
+    sensors, obstacles, source, destination = env.phase_1_generate_environment()
 
-                <!-- Service 6 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            ✍️
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">تولید محتوا و کپی‌رایتینگ</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">نوشتن متون ترغیب‌کننده برای جذب مشتری و افزایش اعتبار برند شما.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۶۰.۰۰۰ تا ۳۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
+    sensors.append({
+        "id": len(sensors), "x": source["x"], "y": source["y"],
+        "energy": INITIAL_ENERGY, "is_special": True
+    })
+    source_idx = len(sensors) - 1
+    sensors.append({
+        "id": len(sensors), "x": destination["x"], "y": destination["y"],
+        "energy": INITIAL_ENERGY, "is_special": True
+    })
+    dest_idx = len(sensors) - 1
 
-                <!-- Service 7 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            🎵
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">تولید موزیک فارسی</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">خلق قطعات موسیقی و بیت‌های اختصاصی با ابزارهای دیجیتال مدرن.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۷۰.۰۰۰ تا ۵۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
+    best_tour, _, _, _ = run_aco(sensors, source_idx, dest_idx)
+    waypoints = prune_path(best_tour, sensors, angle_threshold=170, shortcut_threshold=1.5)
 
-                <!-- Service 8 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            🎧
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">تولید پادکست</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">راهبری فنی از ضبط تا تدوین پادکست‌های باکیفیت برای برندینگ شما.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۱۰۰.۰۰۰ تا ۵۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
+    dest_pos = waypoints.index(dest_idx) if dest_idx in waypoints else len(waypoints)
+    waypoints = waypoints[:dest_pos + 1]
+    if waypoints[-1] != dest_idx:
+        waypoints.append(dest_idx)
+    waypoints = waypoints[:dest_pos + 1]
 
-                <!-- Service 9 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            📄
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">خلاصه‌سازی اسناد</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">استخراج هوشمند نکات کلیدی از فایل‌های حجیم جهت صرفه‌جویی در زمان.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۴۵.۰۰۰ تا ۳۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
+    print(f"WAYPOINT COUNT = {len(waypoints)}")
+    visualize_pruned_path(sensors, best_tour, waypoints)
 
-                <!-- Service 10 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            🎨
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">طراحی لوگو و هویت بصری</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">خلق نشان‌های تجاری منحصر‌به‌فرد که شخصیت برند شما را بازتاب دهد.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۶۰.۰۰۰ تا ۷۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
+    # ===== موانع متحرک =====
+    bird_manager = DynamicObstacleManager(
+        num_obstacles=NUM_OBSTACLES,
+        world_x=WORLD_X,
+        world_y=WORLD_Y,
+        static_obstacles=obstacles
+    )
 
-                <!-- Service 11 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            📉
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">پردازش و تحلیل داده</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">تبدیل داده‌های خام به نمودارهای کاربردی برای تصمیم‌گیری بهتر در بیزنس.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۱۰۰.۰۰۰ تا ۳۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
+    # ===== Clustering: K-Medoids + HAC =====
+    clusterer = ObstacleAwareClustering(sensors, waypoints, obstacles)
+    clusterer.fit(20)
+    clusterer.hac_refine(linkage="average")
+    clusterer.bird_positions = bird_manager.get_positions()
+    clusterer.heads = clusterer.cluster_heads()
 
-                <!-- Service 12 -->
-                <div class="bg-slate-50 border border-slate-100 hover:border-brand-300 rounded-3xl p-8 transition-all duration-300 hover:shadow-xl hover:shadow-brand-500/5 flex flex-col justify-between group">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl mb-6 group-hover:scale-110 transition duration-300">
-                            🎬
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">تولید محتوای ویدیویی</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">ساخت ویدیوهای کوتاه و تیزرهای تبلیغاتی جذاب برای شبکه‌های اجتماعی.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between">
-                        <span class="text-xs text-slate-500 font-medium">محدوده قیمت</span>
-                        <span class="text-sm font-extrabold text-brand-600">۱۰۰.۰۰۰ تا ۵۰۰.۰۰۰ تومان</span>
-                    </div>
-                </div>
+    total_nodes = len([s for s in sensors if not s.get("is_special", False)])
+    print(f"Initial clusters = {len(clusterer.clusters)} | Min={clusterer.MIN_CLUSTERS} | Max={clusterer.MAX_CLUSTERS}")
+    print(f"Total nodes = {total_nodes} | Birds = {len(bird_manager.birds)}")
 
-                <!-- Service 13 (Coming Soon) -->
-                <div class="bg-slate-50 border border-dashed border-slate-300 rounded-3xl p-8 flex flex-col justify-between relative overflow-hidden">
-                    <span class="absolute top-4 left-4 bg-amber-100 text-amber-700 text-xs font-bold px-3 py-1 rounded-full">به زودی</span>
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl mb-6">
-                            🤖
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">ساخت ربات تلگرام و بله</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">اتوماسیون پاسخگویی، فروش خودکار و مدیریت گروه‌ها.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60">
-                        <span class="text-xs text-amber-600 font-bold">به زودی...</span>
-                    </div>
-                </div>
+    # ===== ساخت اولیه Routing Env =====
+    routing_env = RoutingEnvironment(
+        sensors=sensors,
+        heads=clusterer.heads,
+        source=source,
+        destination=destination,
+        obstacles=obstacles,
+        clusterer=clusterer,
+        bird_manager=bird_manager
+    )
 
-                <!-- Service 14 (Coming Soon) -->
-                <div class="bg-slate-50 border border-dashed border-slate-300 rounded-3xl p-8 flex flex-col justify-between relative overflow-hidden">
-                    <span class="absolute top-4 left-4 bg-amber-100 text-amber-700 text-xs font-bold px-3 py-1 rounded-full">به زودی</span>
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-2xl mb-6">
-                            🔌
-                        </div>
-                        <h3 class="text-xl font-bold text-slate-900 mb-3">یکپارچه‌سازی API</h3>
-                        <p class="text-slate-600 text-sm leading-relaxed mb-6">متصل کردن سیستم‌های مختلف به سایت شما.</p>
-                    </div>
-                    <div class="pt-4 border-t border-slate-200/60">
-                        <span class="text-xs text-amber-600 font-bold">به زودی...</span>
-                    </div>
-                </div>
+    # ===== RL Agents =====
+    rl1_agent = QLearningAgent(n_actions=4, alpha=0.1, gamma=0.9, epsilon=0.3)
+    rl2_agent = QLearningAgent(
+        n_actions=len(routing_env.routing_nodes),
+        alpha=0.1,
+        gamma=0.95,
+        epsilon=0.3
+    )
 
-                <!-- Service 15 (Custom Request) -->
-                <div class="bg-gradient-to-br from-brand-900 to-indigo-900 text-white rounded-3xl p-8 flex flex-col justify-between shadow-xl">
-                    <div>
-                        <div class="w-14 h-14 rounded-2xl bg-white/10 text-white flex items-center justify-center text-2xl mb-6">
-                            ✨
-                        </div>
-                        <h3 class="text-xl font-bold text-white mb-3">سایر درخواست ها</h3>
-                        <p class="text-brand-100 text-sm leading-relaxed mb-6">ساخت قابلیت‌های جدید مطابق نیاز شما.</p>
-                    </div>
-                    <div class="pt-4 border-t border-white/10 flex items-center justify-between">
-                        <span class="text-xs text-brand-200">قیمت‌گذاری</span>
-                        <span class="text-xs font-bold bg-white/20 px-3 py-1.5 rounded-xl">با توجه به درخواست شما</span>
-                    </div>
-                </div>
+    evaluator = NetworkEvaluator(sensors, total_nodes)
 
-            </div>
-        </div>
-    </section>
+    all_rl1_rewards = []
+    all_rl2_rewards = []
+    routing_feedback = {}
+    best_path = [0, len(routing_env.routing_nodes) - 1]
+    dwa_trajectory = np.array([])
 
-    <section id="about" class="py-20 bg-slate-50 border-t border-slate-200/60">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-                <div>
-                    <span class="text-brand-600 font-bold text-sm bg-brand-100 px-3 py-1 rounded-lg inline-block mb-4">درباره ما</span>
-                    <h2 class="text-3xl md:text-4xl font-black text-slate-900 mb-6 leading-tight">در یاشار دیزاین، ما فراتر از یک تیم فنی هستیم</h2>
-                    <p class="text-slate-600 leading-relaxed mb-6">
-                        ما شریک خلاق شما در مسیر دیجیتال هستیم. هدف ما تبدیل ایده‌های پیچیده شما به تجربه‌های بصری و کاربری ساده، زیبا و قدرتمند است.
-                    </p>
-                    <div class="grid grid-cols-2 gap-6 pt-6 border-t border-slate-200">
-                        <div>
-                            <span class="block text-3xl font-black text-brand-600 mb-1">+۶۰</span>
-                            <span class="text-xs text-slate-500 font-medium">پروژه موفق</span>
-                        </div>
-                        <div>
-                            <span class="block text-3xl font-black text-brand-600 mb-1">۱۰۰٪</span>
-                            <span class="text-xs text-slate-500 font-medium">رضایت مشتری</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
-                        <div class="text-3xl mb-4">🕒</div>
-                        <h4 class="font-bold text-slate-900 mb-2">پشتیبانی ۷/۲۴</h4>
-                        <p class="text-xs text-slate-500 leading-relaxed">ما در تمام ساعات شبانه‌روز برای همراهی شما آماده هستیم.</p>
-                    </div>
-                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 sm:translate-y-6">
-                        <div class="text-3xl mb-4">🎯</div>
-                        <h4 class="font-bold text-slate-900 mb-2">تخصص گسترده</h4>
-                        <p class="text-xs text-slate-500 leading-relaxed">تمرکز ما بر پوشش تمامی حوزه‌های مدرن طراحی و توسعه است.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
+    MAX_ROUNDS = 2
+    RL1_EPISODES_PER_ROUND = 10
+    RL2_EPISODES_PER_ROUND = 20
 
-    <section id="faq" class="py-20 bg-white">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center mb-16">
-                <h2 class="text-3xl font-black text-slate-900 mb-4">سوالات متداول</h2>
-                <p class="text-slate-600">پاسخ به پرسش‌های رایج شما درباره نحوه ثبت سفارش و ارائه خدمات</p>
-            </div>
+    print("\n===== شروع آموزش Round-based =====\n")
 
-            <div class="space-y-4">
-                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6">
-                    <h3 class="font-bold text-slate-900 mb-2 flex items-center gap-2">
-                        <i class="fa-solid fa-circle-question text-brand-600"></i> چطور می‌توانم سفارشم را ثبت کنم؟
-                    </h3>
-                    <p class="text-sm text-slate-600 pr-6 leading-relaxed">شما می‌توانید با مراجعه به ربات ثبت سفارش بله به آدرس <a href="https://ble.ir/order_registration_bot" target="_blank" class="text-brand-600 font-bold underline">ble.ir/order_registration_bot</a> درخواست خود را ثبت کنید.</p>
-                </div>
+    round_num = 0
 
-                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6">
-                    <h3 class="font-bold text-slate-900 mb-2 flex items-center gap-2">
-                        <i class="fa-solid fa-circle-question text-brand-600"></i> تخفیف اولین خرید چطور اعمال می‌شود؟
-                    </h3>
-                    <p class="text-sm text-slate-600 pr-6 leading-relaxed">اگر تا به حال از ما خرید نکرده‌ای، برای سفارش اولت تخفیف ویژه‌ای در نظر گرفته ایم که کافیست در ربات اعلام کنی.</p>
-                </div>
-            </div>
-        </div>
-    </section>
+    while True:
+        round_num += 1
 
-    <footer class="bg-slate-900 text-white pt-16 pb-12 border-t border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
-                <div>
-                    <div class="flex items-center gap-3 mb-4">
-                        <span class="text-2xl font-bold">یاشار دیزاین</span>
-                    </div>
-                    <p class="text-slate-400 text-sm leading-relaxed">
-                        مرجع تخصصی خدمات طراحی، توسعه وب، ترجمه، تولید محتوا و هوش مصنوعی با بهترین قیمت و کیفیت.
-                    </p>
-                </div>
-                <div>
-                    <h4 class="font-bold text-lg mb-4">دسترسی سریع</h4>
-                    <ul class="space-y-2 text-sm text-slate-400">
-                        <li><a href="#services" class="hover:text-white transition">خدمات ما</a></li>
-                        <li><a href="#discount" class="hover:text-white transition">تخفیف اولین خرید</a></li>
-                        <li><a href="#about" class="hover:text-white transition">درباره ما</a></li>
-                        <li><a href="#faq" class="hover:text-white transition">سوالات متداول</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h4 class="font-bold text-lg mb-4">ارتباط با ما</h4>
-                    <p class="text-sm text-slate-400 mb-4">برای سفارش و عضویت در کانال از لینک‌های زیر استفاده کنید:</p>
-                    <div class="flex flex-col gap-3">
-                        <a href="https://ble.ir/yashardesign" target="_blank" class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2.5 rounded-xl text-sm font-semibold transition border border-slate-700">
-                            <i class="fa-solid fa-bullhorn text-brand-400"></i> عضویت در کانال بله
-                        </a>
-                        <a href="https://ble.ir/order_registration_bot" target="_blank" class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition">
-                            <i class="fa-solid fa-robot"></i> ربات ثبت سفارش
-                        </a>
-                    </div>
-                </div>
-            </div>
-            <div class="pt-8 border-t border-slate-800 text-center text-xs text-slate-500">
-                تمامی حقوق محفوظ است © ۱۴۰۵ - یاشار دیزاین (Yashar Design)
-            </div>
-        </div>
-    </footer>
+        bird_manager.update()
+        clusterer.bird_positions = bird_manager.get_positions()
 
-    <!-- اسکریپت امنیتی ضد سرقت و قفل محتوا -->
-    <script>
-        // ۱. غیرفعال کردن کلیک راست
-        document.addEventListener('contextmenu', function(e) {
-            e.preventDefault();
-            alert('طراحی و محتوا متعلق به یاشار دیزاین می‌باشد و کپی‌برداری مجاز نیست.');
-        });
+        # ===== RL1 =====
+        rl1_rewards = run_rl1_episodes(
+            clusterer, rl1_agent, routing_feedback, bird_manager,
+            n_episodes=RL1_EPISODES_PER_ROUND
+        )
+        all_rl1_rewards.extend(rl1_rewards)
 
-        // ۲. بستن کلیدهای میانبر Inspect (F12, Ctrl+Shift+I, Ctrl+U)
-        document.addEventListener('keydown', function(e) {
-            if (
-                e.key === 'F12' || 
-                (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'C' || e.key === 'J')) || 
-                (e.ctrlKey && e.key === 'U')
-            ) {
-                e.preventDefault();
-                alert('دسترسی به سورس‌کد قفل شده است.');
-                return false;
-            }
-        });
-    </script>
-</body>
-</html>
+        # ===== بازسازی Routing Env =====
+        routing_env = RoutingEnvironment(
+            sensors=sensors,
+            heads=clusterer.heads,
+            source=source,
+            destination=destination,
+            obstacles=obstacles,
+            clusterer=clusterer,
+            bird_manager=bird_manager
+        )
+        if rl2_agent.n_actions != len(routing_env.routing_nodes):
+            rl2_agent.n_actions = len(routing_env.routing_nodes)
+
+        # ===== RL2 =====
+        rl2_rewards, routing_feedback = run_rl2_episodes(
+            routing_env, rl2_agent, bird_manager,
+            n_episodes=RL2_EPISODES_PER_ROUND
+        )
+        all_rl2_rewards.extend(rl2_rewards)
+
+        best_path = get_best_path(routing_env, rl2_agent)
+
+        routing_feedback["trajectory_length"] = len(best_path)
+        routing_feedback["danger_penalty"] = bird_manager.get_danger_penalty(
+            best_path, routing_env.routing_nodes
+        )
+        routing_feedback["path_safe"] = bird_manager.is_path_safe(
+            best_path, routing_env.routing_nodes
+        )
+
+        energy_used = simulate_transmission(routing_env, best_path, clusterer)
+        dead_count = check_and_replace_dead_heads(clusterer)
+
+        if dead_count >= max(1, int(0.3 * len(clusterer.heads))):
+            print(">>> Too many dead heads -> Re-clustering")
+            clusterer.fit(20)
+            clusterer.hac_refine(linkage="average")
+            clusterer.bird_positions = bird_manager.get_positions()
+            clusterer.heads = clusterer.cluster_heads()
+
+        dead_nodes = evaluator.record_round(
+            round_num, clusterer, routing_feedback, best_path, routing_env
+        )
+
+        print(
+            f"Round {round_num:04d} | "
+            f"Alive={total_nodes - dead_nodes}/{total_nodes} | "
+            f"Clusters={len(clusterer.clusters)} | "
+            f"RL1={np.mean(rl1_rewards):.1f} | "
+            f"RL2={np.mean(rl2_rewards):.1f} | "
+            f"Energy={energy_used:.4f}J | "
+            f"Safe={routing_feedback['path_safe']}"
+        )
+
+        if evaluator.half_node_dead_round is not None:
+            print(f"\nStopping: Half nodes dead at round {evaluator.half_node_dead_round}")
+            break
+
+        if round_num >= MAX_ROUNDS:
+            print(f"\nMax rounds reached: {MAX_ROUNDS}")
+            break
+
+    evaluator.print_summary()
+
+    # ===== DWA در پایان =====
+    print("\n===== اجرای DWA روی مسیر نهایی =====")
+    dwa_trajectory = compute_dwa_path(routing_env, best_path, obstacles, bird_manager)
+    print(f"DWA trajectory points = {len(dwa_trajectory)}")
+    if len(dwa_trajectory) > 0:
+        print(f"DWA start = {dwa_trajectory[0]}")
+        print(f"DWA end   = {dwa_trajectory[-1]}")
+
+    # ===== Visualizations =====
+    visualize_clusters(
+        sensors, obstacles, waypoints,
+        clusterer.clusters, clusterer.cluster_centers,
+        clusterer.heads, clusterer, episode=None
+    )
+
+    visualize_route(
+        routing_env, best_path, sensors, obstacles,
+        clusterer, bird_manager, dwa_trajectory
+    )
+
+    animate_birds(
+        bird_manager, obstacles, sensors,
+        routing_env, best_path, dwa_trajectory
+    )
+
+    evaluator.plot_results()
+
+    plt.figure(figsize=(12, 4))
+    plt.subplot(1, 2, 1)
+    plt.plot(all_rl1_rewards)
+    plt.title("RL1 Joint Reward")
+    plt.xlabel("Episode")
+    plt.ylabel("Reward")
+    plt.grid(True)
+
+    plt.subplot(1, 2, 2)
+    plt.plot(all_rl2_rewards)
+    plt.title("RL2 Routing Reward")
+    plt.xlabel("Episode")
+    plt.ylabel("Reward")
+    plt.grid(True)
+
+    plt.tight_layout()
+    plt.show()
+
+
+if __name__ == "__main__":
+    main()
